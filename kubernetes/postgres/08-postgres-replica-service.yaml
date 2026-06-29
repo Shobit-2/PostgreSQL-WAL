@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-replica-headless
+  namespace: pg-ha
+  labels:
+    app: postgres-replica
+spec:
+  clusterIP: None
+  selector:
+    app: postgres-replica
+  ports:
+  - port: 5432
+    targetPort: 5432
+    name: postgresql
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-replica-svc
+  namespace: pg-ha
+  labels:
+    app: postgres-replica
+spec:
+  selector:
+    app: postgres-replica
+    role: replica
+  ports:
+  - port: 5432
+    targetPort: 5432
+    name: postgresql

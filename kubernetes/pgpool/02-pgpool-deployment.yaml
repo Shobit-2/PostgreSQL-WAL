@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgpool
+  namespace: pg-ha
+  labels:
+    app: pgpool
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pgpool
+  template:
+    metadata:
+      labels:
+        app: pgpool
+    spec:
+      containers:
+      - name: pgpool
+        image: pgpool/pgpool:4.4.3
+        ports:
+        - containerPort: 9999
+          name: pgpool
+        - containerPort: 9898
+          name: pcp
+        env:
+        - name: PGPOOL_PARAMS_BACKEND_HOSTNAME0
+          value: "pgbouncer-primary-svc"
+        - name: PGPOOL_PARAMS_BACKEND_PORT0
+          value: "6432"
+        - name: PGPOOL_PARAMS_BACKEND_WEIGHT0
+          value: "1"
+        - name: PGPOOL_PARAMS_BACKEND_FLAG0
+          value: "ALLOW_TO_FAILOVER"
+        - name: PGPOOL_PARAMS_BACKEND_HOSTNAME1
+          value: "pgbouncer-replica-svc"
+        - name: PGPOOL_PARAMS_BACKEND_PORT1
+          value: "6432"
+        - name: PGPOOL_PARAMS_BACKEND_WEIGHT1
+          value: "2"
+        - name: PGPOOL_PARAMS_BACKEND_FLAG1
+          value: "ALLOW_TO_FAILOVER"
+        - name: PGPOOL_PARAMS_LISTEN_ADDRESSES
+          value: "*"
+        - name: PGPOOL_PARAMS_PORT
+          value: "9999"
+        - name: PGPOOL_PARAMS_NUM_INIT_CHILDREN
+          value: "32"
+        - name: PGPOOL_PARAMS_MAX_POOL
+          value: "4"
+        - name: PGPOOL_PARAMS_LOAD_BALANCE_MODE
+          value: "on"
+        - name: PGPOOL_PARAMS_MASTER_SLAVE_MODE
+          value: "on"
+        - name: PGPOOL_PARAMS_MASTER_SLAVE_SUB_MODE
+          value: "stream"
+        - name: PGPOOL_PARAMS_SR_CHECK_PERIOD
+          value: "10"
+        - name: PGPOOL_PARAMS_SR_CHECK_USER
+          value: "pgpool"
+        - name: PGPOOL_PARAMS_SR_CHECK_PASSWORD
+          value: "pgpoolpassword"
+        - name: PGPOOL_PARAMS_SR_CHECK_DATABASE
+          value: "appdb"
+        - name: PGPOOL_PARAMS_HEALTH_CHECK_PERIOD
+          value: "10"
+        - name: PGPOOL_PARAMS_HEALTH_CHECK_TIMEOUT
+          value: "20"
+        - name: PGPOOL_PARAMS_HEALTH_CHECK_USER
+          value: "pgpool"
+        - name: PGPOOL_PARAMS_HEALTH_CHECK_PASSWORD
+          value: "pgpoolpassword"
+        - name: PGPOOL_PARAMS_HEALTH_CHECK_DATABASE
+          value: "appdb"
+        - name: PGPOOL_PARAMS_HEALTH_CHECK_MAX_RETRIES
+          value: "3"
+        - name: PGPOOL_PARAMS_CONNECTION_CACHE
+          value: "on"
+        - name: PGPOOL_PARAMS_LOG_CONNECTIONS
+          value: "on"
+        - name: PGPOOL_PARAMS_LOG_STATEMENT
+          value: "on"
+        - name: PGPOOL_PARAMS_LOG_PER_NODE_STATEMENT
+          value: "on"
+        - name: PGPOOL_POSTGRES_USERNAME
+          value: "pgpool"
+        - name: PGPOOL_POSTGRES_PASSWORD
+          value: "pgpoolpassword"
+        - name: PGPOOL_ADMIN_USERNAME
+          value: "pgpool"
+        - name: PGPOOL_ADMIN_PASSWORD
+          value: "pgpoolpassword"
+        livenessProbe:
+          tcpSocket:
+            port: 9999
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 5
+        readinessProbe:
+          tcpSocket:
+            port: 9999
+          initialDelaySeconds: 15
+          periodSeconds: 5
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "300m"

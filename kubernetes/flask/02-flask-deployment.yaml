@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-app
+  namespace: pg-ha
+  labels:
+    app: flask-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flask-app
+  template:
+    metadata:
+      labels:
+        app: flask-app
+    spec:
+      initContainers:
+      - name: wait-for-pgpool
+        image: busybox
+        command:
+        - sh
+        - -c
+        - |
+          echo "Waiting for PgPool..."
+          until nc -z pgpool-svc 9999; do
+            echo "PgPool not ready, waiting 3s..."
+            sleep 3
+          done
+          echo "PgPool is ready"
+      containers:
+      - name: flask-app
+        image: python:3.12-slim
+        ports:
+        - containerPort: 5000
+          name: http
+        env:
+        - name: DB_HOST
+          value: "pgpool-svc"
+        - name: DB_PORT
+          value: "9999"
+        - name: DB_NAME
+          value: "appdb"
+        - name: DB_USER
+          value: "appuser"
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secrets
+              key: app-db-password
+        command:
+        - sh
+        - -c
+        - |
+          pip install flask psycopg2-binary --quiet
+          python /app/app.py
+        volumeMounts:
+        - name: app-code
+          mountPath: /app/app.py
+          subPath: app.py
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 60
+          periodSeconds: 15
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "300m"
+      volumes:
+      - name: app-code
+        configMap:
+          name: flask-config

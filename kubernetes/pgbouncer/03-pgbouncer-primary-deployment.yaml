@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgbouncer-primary
+  namespace: pg-ha
+  labels:
+    app: pgbouncer-primary
+    role: connection-pool-primary
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pgbouncer-primary
+  template:
+    metadata:
+      labels:
+        app: pgbouncer-primary
+        role: connection-pool-primary
+    spec:
+      containers:
+      - name: pgbouncer
+        image: edoburu/pgbouncer:v1.25.2-p0
+        ports:
+        - containerPort: 6432
+          name: pgbouncer
+        volumeMounts:
+        - name: config
+          mountPath: /etc/pgbouncer/pgbouncer.ini
+          subPath: pgbouncer.ini
+        - name: userlist
+          mountPath: /etc/pgbouncer/userlist.txt
+          subPath: userlist.txt
+        livenessProbe:
+          tcpSocket:
+            port: 6432
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          tcpSocket:
+            port: 6432
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
+      volumes:
+      - name: config
+        configMap:
+          name: pgbouncer-primary-config
+      - name: userlist
+        secret:
+          secretName: pgbouncer-secret

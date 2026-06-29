@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-replica-config
+  namespace: pg-ha
+data:
+  postgresql.conf: |
+    listen_addresses = '*'
+    port = 5432
+    max_connections = 200
+    hot_standby = on
+    hot_standby_feedback = on
+    wal_receiver_timeout = 60s
+    max_standby_streaming_delay = 30s
+    max_standby_archive_delay = 30s
+    wal_level = replica
+    max_wal_senders = 10
+    wal_log_hints = on
+    shared_buffers = 128MB
+    effective_cache_size = 512MB
+    work_mem = 4MB
+    maintenance_work_mem = 64MB
+    log_destination = 'stderr'
+    logging_collector = off
+    log_min_duration_statement = 1000
+    log_connections = on
+    log_disconnections = on
+    log_line_prefix = '%t [%p] %u@%d [REPLICA] '
+  pg_hba.conf: |
+    local   all             all                                     trust
+    host    all             all             127.0.0.1/32            trust
+    host    all             all             ::1/128                 trust
+    local   replication     all                                     trust
+    host    replication     replicator      0.0.0.0/0               md5
+    host    all             appuser         0.0.0.0/0               md5
+    host    all             pgpool          0.0.0.0/0               md5
+    host    all             postgres        0.0.0.0/0               md5

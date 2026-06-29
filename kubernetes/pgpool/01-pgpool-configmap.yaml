@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgpool-config
+  namespace: pg-ha
+data:
+  pgpool.conf: |
+    listen_addresses = '*'
+    port = 9999
+    socket_dir = '/var/run/pgpool'
+    pcp_listen_addresses = '*'
+    pcp_port = 9898
+    backend_hostname0 = 'pgbouncer-primary-svc'
+    backend_port0 = 6432
+    backend_weight0 = 1
+    backend_flag0 = 'ALLOW_TO_FAILOVER'
+    backend_hostname1 = 'pgbouncer-replica-svc'
+    backend_port1 = 6432
+    backend_weight1 = 2
+    backend_flag1 = 'ALLOW_TO_FAILOVER'
+    enable_pool_hba = on
+    pool_passwd = '/etc/pgpool/pool_passwd'
+    authentication_timeout = 60
+    num_init_children = 32
+    max_pool = 4
+    connection_cache = on
+    reset_query_list = 'ABORT; DISCARD ALL'
+    load_balance_mode = on
+    master_slave_mode = on
+    master_slave_sub_mode = 'stream'
+    sr_check_period = 10
+    sr_check_user = 'pgpool'
+    sr_check_password = 'pgpoolpassword'
+    sr_check_database = 'appdb'
+    delay_threshold = 10000000
+    health_check_period = 10
+    health_check_timeout = 20
+    health_check_user = 'pgpool'
+    health_check_password = 'pgpoolpassword'
+    health_check_database = 'appdb'
+    health_check_max_retries = 3
+    health_check_retry_delay = 1
+    connect_timeout = 10000
+    failover_command = '/etc/pgpool/failover.sh %d %h %p %D %m %H %M %P %r %R'
+    fail_over_on_backend_error = on
+    log_destination = 'stderr'
+    log_connections = on
+    log_statement = on
+    log_per_node_statement = on
+    log_min_messages = 'warning'
+  pool_hba.conf: |
+    local  all        all                             trust
+    host   all        all        127.0.0.1/32         trust
+    host   all        all        0.0.0.0/0            md5
+  pool_passwd: |
+    appuser:apppassword
+    pgpool:pgpoolpassword
+    postgres:postgrespassword
+  failover.sh: |
+    #!/bin/bash
+    FAILED_NODE_ID=$1
+    NEW_PRIMARY_HOST=$6
+    NEW_PRIMARY_PORT=$9
+    TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+    echo "[${TIMESTAMP}] FAILOVER TRIGGERED"
+    echo "[${TIMESTAMP}] Failed node: ${FAILED_NODE_ID}"
+    echo "[${TIMESTAMP}] New primary: ${NEW_PRIMARY_HOST}:${NEW_PRIMARY_PORT}"
+    if [ "$FAILED_NODE_ID" = "0" ]; then
+      echo "[${TIMESTAMP}] Primary failed - promoting replica"
+      PGPASSWORD="pgpoolpassword" psql \
+        -h "$NEW_PRIMARY_HOST" \
+        -p "$NEW_PRIMARY_PORT" \
+        -U pgpool \
+        -c "SELECT pg_promote(true, 60);" 2>&1 || true
+    fi
+    echo "[${TIMESTAMP}] Failover script complete"
+    exit 0

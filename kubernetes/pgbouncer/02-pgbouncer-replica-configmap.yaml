@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgbouncer-replica-config
+  namespace: pg-ha
+data:
+  pgbouncer.ini: |
+    [databases]
+    appdb = host=postgres-replica-svc port=5432 dbname=appdb
+
+    [pgbouncer]
+    listen_addr = *
+    listen_port = 6432
+    auth_type = plain
+    auth_file = /etc/pgbouncer/userlist.txt
+    pool_mode = transaction
+    max_client_conn = 1000
+    default_pool_size = 25
+    min_pool_size = 5
+    reserve_pool_size = 5
+    reserve_pool_timeout = 3
+    server_connect_timeout = 15
+    server_idle_timeout = 600
+    client_idle_timeout = 300
+    server_lifetime = 3600
+    server_reset_query = DISCARD ALL
+    log_connections = 1
+    log_disconnections = 1
+    log_pooler_errors = 1
+    stats_period = 60
+    admin_users = postgres
+    stats_users = postgres,appuser

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgbouncer-primary-svc
+  namespace: pg-ha
+  labels:
+    app: pgbouncer-primary
+spec:
+  selector:
+    app: pgbouncer-primary
+  ports:
+  - port: 6432
+    targetPort: 6432
+    name: pgbouncer

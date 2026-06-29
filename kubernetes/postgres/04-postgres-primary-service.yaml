@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-primary-headless
+  namespace: pg-ha
+  labels:
+    app: postgres-primary
+spec:
+  clusterIP: None
+  selector:
+    app: postgres-primary
+  ports:
+  - port: 5432
+    targetPort: 5432
+    name: postgresql
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-primary-svc
+  namespace: pg-ha
+  labels:
+    app: postgres-primary
+spec:
+  selector:
+    app: postgres-primary
+    role: primary
+  ports:
+  - port: 5432
+    targetPort: 5432
+    name: postgresql

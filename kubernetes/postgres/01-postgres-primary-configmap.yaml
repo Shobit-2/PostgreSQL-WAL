@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-primary-config
+  namespace: pg-ha
+data:
+  postgresql.conf: |
+    listen_addresses = '*'
+    port = 5432
+    max_connections = 200
+    wal_level = replica
+    wal_log_hints = on
+    max_wal_senders = 10
+    wal_keep_size = 256MB
+    wal_sender_timeout = 60s
+    max_replication_slots = 10
+    hot_standby = on
+    archive_mode = off
+    checkpoint_completion_target = 0.9
+    checkpoint_timeout = 10min
+    max_wal_size = 1GB
+    min_wal_size = 80MB
+    shared_buffers = 128MB
+    effective_cache_size = 512MB
+    work_mem = 4MB
+    maintenance_work_mem = 64MB
+    log_destination = 'stderr'
+    logging_collector = off
+    log_min_duration_statement = 1000
+    log_connections = on
+    log_disconnections = on
+    log_replication_commands = on
+    log_line_prefix = '%t [%p] %u@%d '
+  pg_hba.conf: |
+    local   all             all                                     trust
+    host    all             all             127.0.0.1/32            trust
+    host    all             all             ::1/128                 trust
+    local   replication     all                                     trust
+    host    replication     replicator      0.0.0.0/0               md5
+    host    all             appuser         0.0.0.0/0               md5
+    host    all             pgpool          0.0.0.0/0               md5
+    host    all             postgres        0.0.0.0/0               md5
